@@ -1,0 +1,333 @@
+<!--pages/detail/detail.wxml-->
+<view class="page-container">
+  <!-- 加载状态 -->
+  <view class="loading-wrap" wx:if="{{loading}}">
+    <view class="loading-spinner"></view>
+    <text class="loading-text">{{t.loading}}</text>
+  </view>
+
+  <!-- 文章内容 -->
+  <view class="article-wrap" wx:elif="{{article}}">
+    <!-- 分类标签 -->
+    <view class="article-category tag-{{article.category}}">
+      {{article.categoryName}}
+    </view>
+
+    <!-- 标题 -->
+    <view class="article-title">{{article.title}}</view>
+
+    <!-- 标签列表 -->
+    <view class="article-tags" wx:if="{{article.tags && article.tags.length > 0}}">
+      <view
+        class="article-tag-item"
+        wx:for="{{article.tags}}"
+        wx:key="*this"
+        wx:for-item="tag"
+        bindtap="onTagClick"
+        data-tag="{{tag}}"
+      >
+        <text>#{{tag}}</text>
+      </view>
+    </view>
+
+    <!-- 摘要 -->
+    <view class="article-summary" wx:if="{{article.summary}}">
+      <text class="summary-label">{{t.summary}}</text>
+      <text class="summary-text">{{article.summary}}</text>
+    </view>
+
+    <!-- 作者信息 -->
+    <view class="article-meta">
+      <view class="meta-author clickable" bindtap="goToAuthorHome" data-authorid="{{article.authorId}}">
+        <view class="author-avatar">
+          <text class="avatar-text">{{article.authorName[0]}}</text>
+        </view>
+        <text class="author-name author-link">{{article.authorName}}</text>
+        <text class="author-arrow">›</text>
+      </view>
+      <text class="meta-date">{{article.createTime}}</text>
+    </view>
+
+    <!-- 文章正文 -->
+    <view class="article-toolbar">
+      <view class="dialect-toggle" bindtap="onToggleDialectAnnotation">
+        <text class="dialect-icon">📖</text>
+        <text class="dialect-text">{{showDialectAnnotation ? t.hideDialectAnnotation : t.showDialectAnnotation}}</text>
+      </view>
+    </view>
+    <view class="article-content">
+      <block wx:for="{{contentSegments}}" wx:key="index">
+        <text wx:if="{{item.type === 'text'}}">{{item.content}}</text>
+        <text
+          wx:elif="{{item.type === 'dialect' && showDialectAnnotation}}"
+          class="dialect-word"
+          bindtap="onTapDialectWord"
+          data-word="{{item.word || item.content}}"
+        >{{item.content}}</text>
+        <text wx:else>{{item.content}}</text>
+      </block>
+    </view>
+
+    <!-- 文章统计 -->
+    <view class="article-stats-section">
+      <view class="stat-item">
+        <text class="stat-icon">👁</text>
+        <text class="stat-value">{{article.viewCount}} {{t.viewCount}}</text>
+      </view>
+      <view class="stat-item">
+        <text class="stat-icon">👍</text>
+        <text class="stat-value">{{article.likeCount}} {{t.likeCount}}</text>
+      </view>
+      <view class="stat-item">
+        <text class="stat-icon">💬</text>
+        <text class="stat-value">{{article.commentCount || 0}} {{t.commentCount}}</text>
+      </view>
+      <view class="stat-item report-action" bindtap="onReportTap">
+        <text class="stat-icon">🚨</text>
+        <text class="stat-value">{{t.report}}</text>
+      </view>
+    </view>
+
+      <!-- 评论区 -->
+      <view class="comment-section">
+        <view class="comment-header">
+          <text class="comment-title">{{t.comments}} ({{article.commentCount || 0}})</text>
+        </view>
+
+        <!-- 评论列表 -->
+        <view class="comment-list" wx:if="{{comments.length > 0}}">
+          <block wx:for="{{comments}}" wx:key="id" wx:for-item="comment">
+            <view class="comment-item">
+              <view class="comment-header-row">
+                <view class="comment-avatar">
+                  <text class="comment-avatar-text">{{comment.authorName[0]}}</text>
+                </view>
+                <view class="comment-info">
+                  <view class="comment-author-row">
+                    <text class="comment-author-name comment-author-link" bindtap="goToAuthorHome" data-authorid="{{comment.authorId}}">{{comment.authorName}}</text>
+                    <text class="author-tag" wx:if="{{comment.isAuthor}}">作者</text>
+                  </view>
+                  <text class="comment-time">{{comment.relativeTime}}</text>
+                </view>
+              </view>
+
+              <view class="comment-content">{{comment.content}}</view>
+
+              <view class="comment-actions">
+                <view class="comment-action" bindtap="onCommentLike" data-commentid="{{comment.id}}" data-isliked="{{comment.isLiked}}">
+                  <text class="action-icon">{{comment.isLiked ? '❤️' : '🤍'}}</text>
+                  <text class="action-text">{{comment.likeCount || 0}}</text>
+                </view>
+                <view class="comment-action" bindtap="onReplyTap" data-commentid="{{comment.id}}" data-authorid="{{comment.authorId}}" data-authorname="{{comment.authorName}}">
+                  <text class="action-icon">💬</text>
+                  <text class="action-text">回复</text>
+                </view>
+                <view class="comment-action delete-action" wx:if="{{comment.canDelete}}" bindtap="onDeleteComment" data-commentid="{{comment.id}}">
+                  <text class="action-icon">🗑</text>
+                  <text class="action-text">删除</text>
+                </view>
+              </view>
+
+              <!-- 回复列表 -->
+              <view class="reply-list" wx:if="{{comment.replies && comment.replies.length > 0}}">
+                <block wx:for="{{comment.replies}}" wx:key="id" wx:for-item="reply">
+                  <view class="reply-item">
+                    <view class="reply-header">
+                      <view class="reply-avatar">
+                        <text class="reply-avatar-text">{{reply.authorName[0]}}</text>
+                      </view>
+                      <view class="reply-info">
+                        <view class="reply-author-row">
+                          <text class="reply-author-name reply-author-link" bindtap="goToAuthorHome" data-authorid="{{reply.authorId}}">{{reply.authorName}}</text>
+                          <text class="author-tag" wx:if="{{reply.isAuthor}}">作者</text>
+                          <text class="reply-prefix" wx:if="{{reply.replyToUserName}}">回复 {{reply.replyToUserName}}</text>
+                        </view>
+                        <text class="reply-time">{{reply.relativeTime}}</text>
+                      </view>
+                    </view>
+                    <view class="reply-content">{{reply.content}}</view>
+                    <view class="reply-actions">
+                      <view class="comment-action" bindtap="onCommentLike" data-commentid="{{reply.id}}" data-isliked="{{reply.isLiked}}">
+                        <text class="action-icon">{{reply.isLiked ? '❤️' : '🤍'}}</text>
+                        <text class="action-text">{{reply.likeCount || 0}}</text>
+                      </view>
+                      <view class="comment-action delete-action" wx:if="{{reply.canDelete}}" bindtap="onDeleteComment" data-commentid="{{reply.id}}">
+                        <text class="action-icon">🗑</text>
+                        <text class="action-text">删除</text>
+                      </view>
+                    </view>
+                  </view>
+                </block>
+              </view>
+            </view>
+          </block>
+        </view>
+
+        <!-- 空评论状态 -->
+        <view class="empty-comments" wx:else>
+          <text class="empty-icon">💭</text>
+          <text class="empty-text">{{t.emptyComments}}</text>
+        </view>
+
+        <!-- 加载更多 -->
+        <view class="load-more" wx:if="{{commentLoading}}">
+          <view class="loading-spinner small"></view>
+          <text class="load-more-text">{{t.loadingMore}}</text>
+        </view>
+        <view class="load-more no-more" wx:elif="{{!commentHasMore && comments.length > 0}}">
+          <text class="no-more-text">{{t.noMore}}</text>
+        </view>
+      </view>
+
+    <!-- 底部占位 -->
+    <view class="bottom-placeholder"></view>
+  </view>
+
+  <!-- 错误状态 -->
+  <view class="error-wrap" wx:else>
+    <text class="error-icon">😕</text>
+    <text class="error-text">{{t.notFound}}</text>
+    <button class="btn-back" bindtap="goBack">{{t.goHome}}</button>
+  </view>
+
+  <!-- 举报弹窗 -->
+  <view class="report-modal {{showReportModal ? 'show' : ''}}">
+    <view class="report-mask" bindtap="onCloseReport"></view>
+    <view class="report-content">
+      <view class="report-header">
+        <text class="report-title">{{t.reportTitle}}</text>
+        <view class="report-close" bindtap="onCloseReport">✕</view>
+      </view>
+      <view class="report-body">
+        <view class="report-options">
+          <view class="report-option {{reportReason === 'illegal' ? 'selected' : ''}}" bindtap="onSelectReportReason" data-reason="illegal">
+            <view class="option-radio">
+              <view class="radio-inner"></view>
+            </view>
+            <text class="option-text">{{t.reportIllegal}}</text>
+          </view>
+          <view class="report-option {{reportReason === 'false' ? 'selected' : ''}}" bindtap="onSelectReportReason" data-reason="false">
+            <view class="option-radio">
+              <view class="radio-inner"></view>
+            </view>
+            <text class="option-text">{{t.reportFalse}}</text>
+          </view>
+          <view class="report-option {{reportReason === 'infringement' ? 'selected' : ''}}" bindtap="onSelectReportReason" data-reason="infringement">
+            <view class="option-radio">
+              <view class="radio-inner"></view>
+            </view>
+            <text class="option-text">{{t.reportInfringement}}</text>
+          </view>
+          <view class="report-option {{reportReason === 'other' ? 'selected' : ''}}" bindtap="onSelectReportReason" data-reason="other">
+            <view class="option-radio">
+              <view class="radio-inner"></view>
+            </view>
+            <text class="option-text">{{t.reportOther}}</text>
+          </view>
+        </view>
+        <view class="report-desc-wrap">
+          <textarea
+            class="report-desc"
+            placeholder="{{t.reportDescPlaceholder}}"
+            value="{{reportDescription}}"
+            bindinput="onReportDescInput"
+            maxlength="200"
+          />
+          <text class="report-desc-count">{{reportDescription.length}}/200</text>
+        </view>
+      </view>
+      <view class="report-footer">
+        <button class="btn-report-cancel" bindtap="onCloseReport">{{t.cancel}}</button>
+        <button class="btn-report-submit" bindtap="onSubmitReport" disabled="{{!reportReason}}">{{t.submit}}</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 方言词释义弹窗 -->
+  <view class="dialect-modal {{showDialectModal ? 'show' : ''}}">
+    <view class="dialect-mask" bindtap="onCloseDialectModal"></view>
+    <view class="dialect-content" wx:if="{{currentDialectWord}}">
+      <view class="dialect-header">
+        <view class="dialect-title-wrap">
+          <text class="dialect-word-title">{{currentDialectWord.word}}</text>
+          <text class="dialect-pinyin" wx:if="{{currentDialectWord.pinyin}}">（{{currentDialectWord.pinyin}}）</text>
+        </view>
+        <view class="dialect-close" bindtap="onCloseDialectModal">✕</view>
+      </view>
+      <view class="dialect-body">
+        <view class="dialect-meta">
+          <view class="meta-tag" wx:if="{{currentDialectWord.category}}">
+            <text class="tag-icon">🏷️</text>
+            <text class="tag-text">{{currentDialectWord.category}}</text>
+          </view>
+          <view class="meta-tag" wx:if="{{currentDialectWord.region}}">
+            <text class="tag-icon">📍</text>
+            <text class="tag-text">{{currentDialectWord.region}}</text>
+          </view>
+          <view class="meta-tag" wx:if="{{currentDialectWord.phonetic}}">
+            <text class="tag-icon">🔤</text>
+            <text class="tag-text">{{currentDialectWord.phonetic}}</text>
+          </view>
+        </view>
+        <view class="dialect-section">
+          <text class="section-label">{{t.dialectMeaning}}</text>
+          <text class="section-content">{{currentDialectWord.meaning}}</text>
+        </view>
+        <view class="dialect-section" wx:if="{{currentDialectWord.example}}">
+          <text class="section-label">{{t.dialectExample}}</text>
+          <text class="section-content example">"{{currentDialectWord.example}}"</text>
+        </view>
+        <view class="dialect-section" wx:if="{{currentDialectWord.relatedWords && currentDialectWord.relatedWords.length > 0}}">
+          <text class="section-label">{{t.dialectRelated}}</text>
+          <view class="related-words">
+            <text class="related-word-item" wx:for="{{currentDialectWord.relatedWords}}" wx:key="*this">{{item}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部操作栏（已登录：点赞+收藏+评论输入） -->
+  <view class="bottom-action-bar" wx:if="{{article && isLoggedIn}}">
+    <view class="action-icons">
+      <view class="action-icon-item {{liked ? 'active' : ''}}" bindtap="onLike">
+        <text class="icon-emoji">{{liked ? '❤️' : '🤍'}}</text>
+        <text class="icon-label">{{article.likeCount || 0}}</text>
+      </view>
+      <view class="action-icon-item {{favorited ? 'active' : ''}}" bindtap="onFavorite">
+        <text class="icon-emoji">{{favorited ? '⭐' : '☆'}}</text>
+        <text class="icon-label">{{favorited ? t.favorited : t.favorite}}</text>
+      </view>
+    </view>
+    <view class="comment-input-area">
+      <view class="reply-info" wx:if="{{showReplyInput}}">
+        <text class="reply-to-text">{{t.replyTo}} {{replyToUserName}}</text>
+        <view class="cancel-reply" bindtap="onCancelReply">✕</view>
+      </view>
+      <view class="input-and-btn">
+        <view class="input-wrap">
+          <input
+            class="comment-input"
+            placeholder="{{showReplyInput ? t.reply + ' ' + replyToUserName + '...' : t.writeComment}}"
+            value="{{commentContent}}"
+            bindinput="onCommentInput"
+            maxlength="500"
+            confirm-type="send"
+            bindconfirm="onSubmitComment"
+          />
+          <view class="char-count">{{commentContent.length}}/500</view>
+        </view>
+        <button class="btn-send" bindtap="onSubmitComment" disabled="{{!commentContent.trim()}}">{{t.send}}</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部操作栏（未登录：登录引导） -->
+  <view class="bottom-action-bar login-guide-bar" wx:if="{{article && !isLoggedIn}}">
+    <view class="login-guide-content">
+      <text class="guide-icon">🔒</text>
+      <text class="guide-text">{{t.loginRequired}}</text>
+    </view>
+    <button class="btn-guide-login" bindtap="goToLogin">{{t.login}}</button>
+  </view>
+</view>
